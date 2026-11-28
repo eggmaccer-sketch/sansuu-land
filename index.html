@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#6155d9" />
+    <meta name="description" content="小学一年生向け、たのしいさんすうゲーム" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>わくわく さんすうランド</title>
+  </head>
+  <body>
+    <div class="sky-deco deco-one">✦</div><div class="sky-deco deco-two">●</div>
+    <main class="app-shell">
+      <header class="topbar">
+        <button class="brand" type="button" data-nav="home" aria-label="ホームへ">
+          <span class="brand-mark">＋</span>
+          <span>さんすう<br /><b>ランド</b></span>
+        </button>
+        <div class="wallet" aria-label="もっているポイント">
+          <span>⭐</span><b id="pointValue">0</b><small>ポイント</small>
+        </div>
+      </header>
+
+      <section id="home" class="screen active" aria-labelledby="homeTitle">
+        <div class="hero card">
+          <div>
+            <p class="eyebrow">きょうも いっしょに！</p>
+            <h1 id="homeTitle">わくわく<br />さんすうランド</h1>
+            <p id="welcomeMessage" class="friendly-copy">もんだいを といて、<br />たからものを あつめよう！</p>
+          </div>
+          <div class="mascot" aria-hidden="true">🐰</div>
+        </div>
+
+        <div class="home-actions">
+          <button class="primary-action" type="button" data-nav="setup"><span>▶</span> あそぶ</button>
+          <button class="secondary-action" type="button" data-nav="gacha"><span>🎁</span> ガチャを ひく</button>
+        </div>
+
+        <section class="mini-stats" aria-label="きみのきろく">
+          <div><span>🔥</span><b id="homeStreak">0</b><small>れんぞくせいかい</small></div>
+          <div><span>✅</span><b id="homeSolved">0</b><small>といた もんだい</small></div>
+          <div><span>🧸</span><b id="homeItems">0</b><small>アイテム</small></div>
+        </section>
+        <p class="autosave-note">☁️ きろくは じどうで ほぞんされるよ</p>
+      </section>
+
+      <section id="setup" class="screen" aria-labelledby="setupTitle">
+        <div class="page-title"><button class="back" type="button" data-nav="home">‹</button><div><p class="eyebrow">じゅんびしよう</p><h2 id="setupTitle">もんだいの せってい</h2></div></div>
+        <div class="settings-card card">
+          <fieldset>
+            <legend>なまえ</legend>
+            <input id="playerName" class="name-input" maxlength="8" inputmode="text" autocomplete="name" placeholder="なまえを いれてね" />
+          </fieldset>
+          <fieldset>
+            <legend>けいさんの むずかしさ</legend>
+            <div class="choice-grid" id="difficultyChoices">
+              <label><input type="radio" name="difficulty" value="progress" checked /><span>おまかせ<br /><small>だんだんレベルアップ</small></span></label>
+              <label><input type="radio" name="difficulty" value="one-one" /><span>一けた ＋ 一けた</span></label>
+              <label><input type="radio" name="difficulty" value="one-two" /><span>一けた ＋ 二けた</span></label>
+              <label><input type="radio" name="difficulty" value="two-two" /><span>二けた ＋ 二けた</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>くり上がり</legend>
+            <div class="segmented" id="carryChoices">
+              <label><input type="radio" name="carry" value="any" checked /><span>おまかせ</span></label>
+              <label><input type="radio" name="carry" value="none" /><span>なし</span></label>
+              <label><input type="radio" name="carry" value="yes" /><span>あり</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>もんだいの かず</legend>
+            <div class="segmented" id="countChoices">
+              <label><input type="radio" name="count" value="5" /><span>5もん</span></label>
+              <label><input type="radio" name="count" value="10" checked /><span>10もん</span></label>
+              <label><input type="radio" name="count" value="20" /><span>20もん</span></label>
+              <label><input type="radio" name="count" value="endless" /><span>ずっと</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>じかん せいげん</legend>
+            <div class="segmented">
+              <label><input type="radio" name="time" value="0" checked /><span>なし</span></label>
+              <label><input type="radio" name="time" value="60" /><span>1ぷん</span></label>
+              <label><input type="radio" name="time" value="180" /><span>3ぷん</span></label>
+            </div>
+          </fieldset>
+        </div>
+        <button id="startButton" class="primary-action wide" type="button">この せっていで あそぶ ▶</button>
+      </section>
+
+      <section id="play" class="screen" aria-live="polite">
+        <div class="play-head">
+          <button class="quit" id="quitGame" type="button">やめる</button>
+          <div id="questionProgress" class="question-progress">1 / 10</div>
+          <div id="timer" class="timer hidden">⏱ 1:00</div>
+        </div>
+        <div class="game-scorebar"><span>⭐ +<b id="roundPoints">0</b></span><span>🔥 <b id="gameStreak">0</b>れんぞく</span></div>
+        <div class="problem-card card">
+          <div id="levelBadge" class="level-badge">はじめの けいさん</div>
+          <p class="problem-hint">こたえを すうじで いれてね</p>
+          <div id="equation" class="equation">3 ＋ 4</div>
+          <label class="answer-box"><span>=</span><input id="answerInput" aria-label="こたえ" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="off" /></label>
+          <p id="answerMessage" class="answer-message">あっていたら すぐ つぎへ すすむよ！</p>
+        </div>
+        <div class="game-tip">💡 <b>けっていボタンは いらないよ！</b><br />せいかいの すうじを いれると じどうで まる！</div>
+      </section>
+
+      <section id="result" class="screen" aria-labelledby="resultTitle">
+        <div class="result-card card">
+          <div id="resultMedal" class="result-medal">🏆</div>
+          <p class="eyebrow">おつかれさま！</p>
+          <h2 id="resultTitle">よく がんばったね！</h2>
+          <p id="resultSummary" class="result-summary"></p>
+          <div class="earned-points">⭐ <b id="earnedPoints">0</b> ポイント ゲット！</div>
+          <div id="earnedItem" class="earned-item hidden"></div>
+        </div>
+        <div class="home-actions"><button class="primary-action" data-nav="setup">もう いちど</button><button class="secondary-action" data-nav="ranking">ランキング</button></div>
+      </section>
+
+      <section id="gacha" class="screen" aria-labelledby="gachaTitle">
+        <div class="page-title"><button class="back" type="button" data-nav="home">‹</button><div><p class="eyebrow">100ポイントで 1かい</p><h2 id="gachaTitle">きらきら ガチャ</h2></div></div>
+        <div class="gacha-machine card">
+          <div id="gachaDisplay" class="gacha-display">🎠</div>
+          <p id="gachaText">なにが でるかな？</p>
+          <button id="gachaButton" class="primary-action" type="button">⭐ 100で まわす！</button>
+          <p class="tiny">ポイント: <b id="gachaPoints">0</b></p>
+        </div>
+        <div class="collection-head"><h3>あつめた アイテム</h3><span id="collectionCount">0 / 12</span></div>
+        <div id="collectionGrid" class="collection-grid"></div>
+      </section>
+
+      <section id="ranking" class="screen" aria-labelledby="rankingTitle">
+        <div class="page-title"><button class="back" type="button" data-nav="home">‹</button><div><p class="eyebrow">この たんまつ の きろく</p><h2 id="rankingTitle">ランキング</h2></div></div>
+        <div id="rankingList" class="ranking-list card"></div>
+        <p class="autosave-note">ランキングと アイテムは このたんまつに じどうほぞんされます</p>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="メニュー">
+      <button type="button" data-nav="home" class="nav-item active"><span>⌂</span>ホーム</button>
+      <button type="button" data-nav="setup" class="nav-item"><span>✏</span>あそぶ</button>
+      <button type="button" data-nav="gacha" class="nav-item"><span>🎁</span>ガチャ</button>
+      <button type="button" data-nav="ranking" class="nav-item"><span>♛</span>きろく</button>
+    </nav>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

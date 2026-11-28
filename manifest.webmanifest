@@ -1,0 +1,9 @@
+{
+  "name": "わくわく さんすうランド",
+  "short_name": "さんすうランド",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#e7e3ff",
+  "theme_color": "#6155d9",
+  "lang": "ja"
+}
