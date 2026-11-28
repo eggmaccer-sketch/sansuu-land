@@ -17,8 +17,11 @@
           <span class="brand-mark">＋</span>
           <span>さんすう<br /><b>ランド</b></span>
         </button>
-        <div class="wallet" aria-label="もっているポイント">
-          <span>⭐</span><b id="pointValue">0</b><small>ポイント</small>
+        <div class="topbar-tools">
+          <button id="soundToggle" class="sound-toggle" type="button" aria-label="音をオフにする" title="おとの オン・オフ">🔊</button>
+          <div class="wallet" aria-label="もっているポイント">
+            <span>⭐</span><b id="pointValue">0</b><small>ポイント</small>
+          </div>
         </div>
       </header>
 
@@ -145,6 +148,8 @@
       <button type="button" data-nav="ranking" class="nav-item"><span>♛</span>きろく</button>
     </nav>
     <div id="toast" class="toast" role="status"></div>
+    <div id="celebrationLayer" class="celebration-layer" aria-hidden="true"></div>
     <script src="app.js"></script>
   </body>
 </html>
+
