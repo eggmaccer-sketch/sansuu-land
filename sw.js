@@ -1,4 +1,4 @@
-const CACHE = 'wakuwaku-sansuu-v3';
+const CACHE = 'wakuwaku-sansuu-v4';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
