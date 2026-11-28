@@ -15,11 +15,14 @@ const ITEMS = [
   { id:'trophy', icon:'🏆', name:'さんすうチャンピオン', rarity:'きせき', weight:1 }
 ];
 
-const defaultData = { points:0, totalSolved:0, bestStreak:0, items:[], rankings:[], playerName:'' };
+const defaultData = { points:0, totalSolved:0, bestStreak:0, items:[], rankings:[], playerName:'', soundOn:true };
 let data = loadData();
 let game = null;
 let timerId = null;
 let toastId = null;
+let audioContext = null;
+let bgmTimer = null;
+let bgmStep = 0;
 const $ = (id) => document.getElementById(id);
 
 function loadData() {
@@ -34,9 +37,69 @@ function refreshChrome() {
   $('homeSolved').textContent = data.totalSolved;
   $('homeItems').textContent = data.items.length;
   $('welcomeMessage').innerHTML = data.playerName ? `${escapeHtml(data.playerName)}さん、もんだいを といて、<br />たからものを あつめよう！` : 'もんだいを といて、<br />たからものを あつめよう！';
+  $('soundToggle').textContent = data.soundOn ? '🔊' : '🔇';
+  $('soundToggle').setAttribute('aria-label', data.soundOn ? '音をオフにする' : '音をオンにする');
 }
 function escapeHtml(value) { const box = document.createElement('span'); box.textContent = value; return box.innerHTML; }
 function showToast(message) { clearTimeout(toastId); const toast=$('toast'); toast.textContent=message; toast.classList.add('show'); toastId=setTimeout(()=>toast.classList.remove('show'),2300); }
+
+// 外部ファイルを使わない、やさしいゲームサウンド。
+function getAudioContext() {
+  if (!data.soundOn) return null;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  if (!audioContext) audioContext = new AudioContextClass();
+  if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+  return audioContext;
+}
+function playTone(frequency, duration, volume=.06, type='sine', delay=0) {
+  const context = getAudioContext();
+  if (!context) return;
+  const startAt = context.currentTime + delay;
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, startAt);
+  gain.gain.setValueAtTime(0.0001, startAt);
+  gain.gain.exponentialRampToValueAtTime(volume, startAt + .015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  oscillator.connect(gain).connect(context.destination);
+  oscillator.start(startAt);
+  oscillator.stop(startAt + duration + .03);
+}
+function startBgm() {
+  if (bgmTimer || !data.soundOn) return;
+  getAudioContext();
+  const notes = [523.25,659.25,783.99,659.25,587.33,698.46,783.99,698.46];
+  const playNext = () => { if (data.soundOn) { playTone(notes[bgmStep % notes.length], .28, .025, 'triangle'); bgmStep++; } };
+  playNext();
+  bgmTimer = setInterval(playNext, 360);
+}
+function stopBgm() { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
+function playCorrectSound() {
+  playTone(659.25, .16, .09, 'sine');
+  playTone(783.99, .22, .10, 'sine', .11);
+  playTone(1046.5, .35, .07, 'triangle', .22);
+}
+function playWrongSound() { playTone(180, .14, .07, 'square'); }
+function celebrate() {
+  const layer = $('celebrationLayer');
+  const colors = ['#ff7395','#ffd45a','#76d7ff','#72d9b8','#9c83ef'];
+  layer.innerHTML = '';
+  for (let index=0; index<20; index++) {
+    const piece = document.createElement('i');
+    piece.style.setProperty('--x', `${random(5,95)}vw`);
+    piece.style.setProperty('--delay', `${index * 18}ms`);
+    piece.style.setProperty('--turn', `${random(-300,300)}deg`);
+    piece.style.backgroundColor = colors[index % colors.length];
+    layer.appendChild(piece);
+  }
+  layer.classList.remove('show');
+  void layer.offsetWidth;
+  layer.classList.add('show');
+  $('equation').classList.add('equation-pop');
+  setTimeout(() => { layer.classList.remove('show'); $('equation').classList.remove('equation-pop'); }, 950);
+}
 
 function go(screen) {
   if (screen !== 'play') stopTimer();
@@ -54,6 +117,7 @@ function startGame() {
   data.playerName = player || 'おともだち'; saveData();
   const seconds = Number(selected('time'));
   game = { difficulty:selected('difficulty'), carry:selected('carry'), target:selected('count'), timeLimit:seconds, timeLeft:seconds, number:0, correct:0, streak:0, roundPoints:0, gotItems:[], question:null, startedAt:Date.now() };
+  startBgm();
   go('play'); nextQuestion();
   if (seconds) { updateTimer(); timerId=setInterval(()=>{ game.timeLeft--; updateTimer(); if(game.timeLeft<=0) endGame(true); },1000); }
 }
@@ -68,7 +132,8 @@ function nextQuestion() {
   $('gameStreak').textContent=game.streak;
   $('equation').textContent=`${game.question.a} ＋ ${game.question.b}`;
   $('levelBadge').textContent=game.question.badge;
-  const input=$('answerInput'); input.value=''; input.classList.remove('correct'); $('answerMessage').textContent='あっていたら すぐ つぎへ すすむよ！'; $('answerMessage').classList.remove('near');
+  game.lastWrongAnswer = '';
+  const input=$('answerInput'); input.value=''; input.classList.remove('correct','wrong'); $('answerMessage').textContent='あっていたら すぐ つぎへ すすむよ！'; $('answerMessage').classList.remove('near');
   setTimeout(()=>input.focus(),80);
 }
 function random(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
@@ -99,14 +164,16 @@ $('answerInput').addEventListener('input', function(){
   this.value=this.value.replace(/[^0-9]/g,'');
   const typed=Number(this.value);
   if(this.value && typed===game.question.answer){
-    this.disabled=true; this.classList.add('correct'); $('answerMessage').textContent='せいかい！ すごい！ 🎉';
+    this.disabled=true; this.classList.remove('wrong'); this.classList.add('correct'); $('answerMessage').textContent='せいかい！ すごい！ 🎉';
     onCorrect();
   } else if(this.value.length>=String(game.question.answer).length){
-    $('answerMessage').textContent='おしい！ ゆっくり みなおしてみよう'; $('answerMessage').classList.add('near');
-  } else { $('answerMessage').textContent='あっていたら すぐ つぎへ すすむよ！'; $('answerMessage').classList.remove('near'); }
+    $('answerMessage').textContent='おしい！ ゆっくり みなおしてみよう'; $('answerMessage').classList.add('near'); this.classList.add('wrong');
+    if (game.lastWrongAnswer !== this.value) { game.lastWrongAnswer = this.value; playWrongSound(); this.closest('.answer-box').classList.add('shake'); setTimeout(() => this.closest('.answer-box').classList.remove('shake'), 380); }
+  } else { game.lastWrongAnswer=''; this.classList.remove('wrong'); $('answerMessage').textContent='あっていたら すぐ つぎへ すすむよ！'; $('answerMessage').classList.remove('near'); }
 });
 function onCorrect(){
   game.correct++; game.streak++;
+  playCorrectSound(); celebrate();
   const gained=10 + Math.min(10,Math.floor(game.streak/3)*2); game.roundPoints+=gained;
   // 正解ごとにポイントも記録するので、途中で閉じても獲得分は失われない。
   data.points+=gained; data.totalSolved++; data.bestStreak=Math.max(data.bestStreak,game.streak);
@@ -122,7 +189,7 @@ function onCorrect(){
 }
 function pickItem(){const pool=ITEMS.flatMap(item=>Array(item.weight).fill(item));return pool[random(0,pool.length-1)];}
 function endGame(outOfTime){
-  if(!game) return; stopTimer();
+  if(!game) return; stopTimer(); stopBgm();
   const elapsed=Math.max(1,Math.round((Date.now()-game.startedAt)/1000));
   if(game.correct>0) { data.rankings.push({name:data.playerName||'おともだち',points:game.roundPoints,correct:game.correct,at:Date.now(),elapsed}); data.rankings.sort((a,b)=>b.points-a.points||b.correct-a.correct||a.elapsed-b.elapsed); data.rankings=data.rankings.slice(0,20); }
   saveData();
@@ -135,7 +202,14 @@ function endGame(outOfTime){
   game=null; go('result');
 }
 $('startButton').addEventListener('click',startGame);
-$('quitGame').addEventListener('click',()=>{ if(game && confirm('いまの ゲームを やめる？\nポイントは まだ もらえないよ。')) {game=null;go('home');} });
+$('quitGame').addEventListener('click',()=>{ if(game && confirm('いまの ゲームを やめる？\nポイントは もう ほぞんされているよ。')) {game=null;stopBgm();go('home');} });
+$('soundToggle').addEventListener('click',()=>{
+  data.soundOn = !data.soundOn;
+  if (!data.soundOn) stopBgm();
+  else if (game) startBgm();
+  saveData();
+  showToast(data.soundOn ? '🔊 おとを オンにしたよ！' : '🔇 おとを オフにしたよ');
+});
 
 function renderCollection(){
   const owned=new Set(data.items); $('collectionCount').textContent=`${owned.size} / ${ITEMS.length}`;
@@ -155,3 +229,4 @@ function renderRanking(){
 
 refreshChrome(); renderCollection();
 if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
