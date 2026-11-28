@@ -82,6 +82,17 @@ function playCorrectSound() {
   playTone(1046.5, .35, .07, 'triangle', .22);
 }
 function playWrongSound() { playTone(180, .14, .07, 'square'); }
+function clearWrongAnswer(input, wrongValue) {
+  setTimeout(() => {
+    // 消去までに別の入力をしていたら、その新しい入力を優先する。
+    if (!game || input.disabled || input.value !== wrongValue) return;
+    input.value = '';
+    input.classList.remove('wrong');
+    $('answerMessage').textContent = 'もういちど やってみよう！';
+    $('answerMessage').classList.remove('near');
+    input.focus();
+  }, 520);
+}
 function celebrate() {
   const layer = $('celebrationLayer');
   const colors = ['#ff7395','#ffd45a','#76d7ff','#72d9b8','#9c83ef'];
@@ -168,7 +179,13 @@ $('answerInput').addEventListener('input', function(){
     onCorrect();
   } else if(this.value.length>=String(game.question.answer).length){
     $('answerMessage').textContent='おしい！ ゆっくり みなおしてみよう'; $('answerMessage').classList.add('near'); this.classList.add('wrong');
-    if (game.lastWrongAnswer !== this.value) { game.lastWrongAnswer = this.value; playWrongSound(); this.closest('.answer-box').classList.add('shake'); setTimeout(() => this.closest('.answer-box').classList.remove('shake'), 380); }
+    if (game.lastWrongAnswer !== this.value) {
+      game.lastWrongAnswer = this.value;
+      playWrongSound();
+      this.closest('.answer-box').classList.add('shake');
+      setTimeout(() => this.closest('.answer-box').classList.remove('shake'), 380);
+      clearWrongAnswer(this, this.value);
+    }
   } else { game.lastWrongAnswer=''; this.classList.remove('wrong'); $('answerMessage').textContent='あっていたら すぐ つぎへ すすむよ！'; $('answerMessage').classList.remove('near'); }
 });
 function onCorrect(){
